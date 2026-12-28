@@ -12,6 +12,6 @@
 //   create policy "own records" on records
 //     for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 window.SCOREBOARD_CONFIG = {
-  SUPABASE_URL: "",
-  SUPABASE_ANON_KEY: ""
+  SUPABASE_URL: "https://wofuqlxuilrdlvngkcyo.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_dnoy1CcQ1IvcQTwAueVggw_ItRQyEnN"
 };
