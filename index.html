@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>하루 점수판</title>
+<meta name="theme-color" content="#111827">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  :root{--bg:#111827;--card:#1f2937;--card2:#273449;--text:#f9fafb;--muted:#9ca3af;--accent:#f97316;--accent2:#facc15;--ok:#22c55e;--line:#374151;--radius:16px}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:var(--bg);color:var(--text);padding:env(safe-area-inset-top) 16px calc(84px + env(safe-area-inset-bottom));max-width:560px;margin-inline:auto}
+  header{padding:20px 4px 8px}
+  header .date{color:var(--muted);font-size:14px}
+  header h1{margin:4px 0 0;font-size:26px}
+  .score-card{background:linear-gradient(135deg,#7c2d12,#1f2937 70%);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin:14px 0}
+  .score-big{font-size:56px;font-weight:800;line-height:1}
+  .score-big small{font-size:20px;color:var(--muted);font-weight:600}
+  .bar{height:10px;background:#00000055;border-radius:99px;overflow:hidden;margin:14px 0 10px}
+  .bar>div{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;transition:width .3s}
+  .stats{display:flex;gap:18px;color:var(--muted);font-size:14px;flex-wrap:wrap}
+  .stats b{color:var(--text)}
+  .remaining{margin-top:10px;font-size:14px;color:#fdba74}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:12px 0}
+  .card-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .card-head .name{font-size:17px;font-weight:700}
+  .card-head .pts{color:var(--accent2);font-weight:700;font-size:15px;white-space:nowrap}
+  .card-head .pts small{color:var(--muted);font-weight:500}
+  .target{color:var(--muted);font-size:13px;margin-top:2px}
+  .check-btn{width:100%;margin-top:12px;padding:13px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:16px;font-weight:600;cursor:pointer}
+  .check-btn.done{background:var(--ok);border-color:var(--ok);color:#052e16}
+  input[type=range]{width:100%;margin:16px 0 4px;accent-color:var(--accent);height:32px}
+  .num-row{display:flex;align-items:center;gap:10px;margin-top:12px}
+  .num-row input[type=number]{width:96px;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:17px;text-align:center}
+  .quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .quick button{padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:14px;cursor:pointer}
+  .task-row{display:flex;gap:8px;margin-top:10px;align-items:center}
+  .task-row input[type=text]{flex:1;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:16px;min-width:0}
+  .task-row .done-btn{padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-weight:600;cursor:pointer;white-space:nowrap}
+  .task-row .done-btn.done{background:var(--ok);border-color:var(--ok);color:#052e16}
+  h2{font-size:18px;margin:22px 4px 4px}
+  .week{display:flex;align-items:flex-end;gap:8px;height:110px;padding:14px 6px 0}
+  .week .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+  .week .v{font-size:12px;color:var(--muted)}
+  .week .b{width:100%;max-width:34px;background:var(--card2);border-radius:6px 6px 0 0;min-height:3px}
+  .week .b.today{background:linear-gradient(180deg,var(--accent2),var(--accent))}
+  .week .d{font-size:12px;color:var(--muted)}
+  nav{position:fixed;left:0;right:0;bottom:0;background:#0b1220ee;backdrop-filter:blur(8px);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+  nav button{flex:1;background:none;border:none;color:var(--muted);font-size:15px;font-weight:600;padding:16px 0;cursor:pointer}
+  nav button.active{color:var(--accent2)}
+  .hidden{display:none!important}
+  .set-row{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--card2)}
+  .set-row label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
+  .set-row input,.set-row select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:15px}
+  .set-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .btn{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:15px;font-weight:600;cursor:pointer;margin-top:10px}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.danger{color:#fca5a5}
+  .note{color:var(--muted);font-size:13px;line-height:1.6;margin-top:10px}
+  .date-nav{display:flex;align-items:center;gap:10px;margin-top:10px}
+  .date-nav button{padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card2);color:var(--text);cursor:pointer;font-size:14px}
+  .date-nav input{flex:1;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:15px;color-scheme:dark}
+</style>
+</head>
+<body>
+<header>
+  <div class="date" id="todayLabel"></div>
+  <h1>하루 점수판</h1>
+  <div class="date-nav">
+    <button id="prevDay">← 전날</button>
+    <input type="date" id="datePicker">
+    <button id="nextDay">다음날 →</button>
+  </div>
+</header>
+
+<main id="view-today">
+  <section class="score-card">
+    <div class="score-big"><span id="scoreNow">0</span><small> / <span id="scoreMax">100</span>점</small></div>
+    <div class="bar"><div id="scoreBar" style="width:0%"></div></div>
+    <div class="stats">
+      <span>연속 <b id="streak">0일</b></span>
+      <span>지난 7일 평균 <b id="avg7">-</b></span>
+      <span>총점 <b id="totalScore">0점</b></span>
+    </div>
+    <div class="remaining" id="remaining"></div>
+  </section>
+
+  <div id="items"></div>
+
+  <h2>내일 딱 3개</h2>
+  <section class="card" id="tomorrowCard"></section>
+
+  <h2>최근 7일</h2>
+  <section class="card"><div class="week" id="weekGraph"></div></section>
+</main>
+
+<main id="view-settings" class="hidden">
+  <h2>항목 설정</h2>
+  <p class="note">항목 이름·점수·목표를 직접 바꿀 수 있어요. 점수 합계가 100점이 아니어도 그대로 계산돼요.</p>
+  <div id="settingsList"></div>
+  <button class="btn" id="addItem">+ 항목 추가</button>
+  <button class="btn primary" id="saveSettings">설정 저장</button>
+
+  <h2>클라우드 동기화</h2>
+  <section class="card">
+    <div id="syncStatus" class="note" style="margin-top:0"></div>
+    <button class="btn primary" id="googleLogin">Google로 로그인</button>
+    <button class="btn hidden" id="logout">로그아웃</button>
+  </section>
+
+  <h2>백업</h2>
+  <section class="card">
+    <button class="btn" id="exportBtn" style="margin-top:0">기록 내보내기 (JSON)</button>
+    <button class="btn" id="importBtn">기록 가져오기 (JSON)</button>
+    <input type="file" id="importFile" accept="application/json" class="hidden">
+    <p class="note">기록은 이 기기의 브라우저에 저장돼요. 클라우드 동기화를 켜면 로그인한 계정으로 기기 간에 공유돼요.</p>
+  </section>
+</main>
+
+<nav>
+  <button id="tabToday" class="active">오늘</button>
+  <button id="tabSettings">설정</button>
+</nav>
+
+<script src="config.js"></script>
+<script>
+"use strict";
+const LS_KEY = "scoreboard.v1";
+const DEFAULT_ITEMS = [
+  {id:"sleep",   name:"잠",            points:15, type:"slider",  target:7,  unit:"시간", step:0.5, max:12},
+  {id:"run",     name:"러닝",          points:10, type:"check",   target:1,  unit:""},
+  {id:"today3",  name:"오늘 딱 3개",   points:30, type:"tasks",   target:3,  unit:"개"},
+  {id:"dealondo",name:"딜온도 작업 1개",points:10, type:"check",  target:1,  unit:""},
+  {id:"kids",    name:"윤정·가윤과 놀기",points:10,type:"check",  target:1,  unit:""},
+  {id:"english", name:"영어공부",      points:15, type:"minutes", target:30, unit:"분"},
+  {id:"reading", name:"독서",          points:10, type:"minutes", target:20, unit:"분"}
+];
+
+let state = load();
+let viewDate = todayStr();
+let supabase = null, currentUser = null;
+
+function todayStr(d){ d = d || new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function shiftDate(str, days){ const d = new Date(str+"T00:00:00"); d.setDate(d.getDate()+days); return todayStr(d); }
+function load(){
+  try{ const raw = localStorage.getItem(LS_KEY); if(raw){ const s = JSON.parse(raw); if(s.items && s.records) return s; } }catch(e){}
+  return {items: JSON.parse(JSON.stringify(DEFAULT_ITEMS)), records:{}};
+}
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+function record(date){
+  if(!state.records[date]) state.records[date] = {values:{}, tasks:[{text:"",done:false},{text:"",done:false},{text:"",done:false}], tomorrow:["","",""], updatedAt:0};
+  const r = state.records[date];
+  if(!r.values) r.values = {};
+  if(!r.tasks) r.tasks = [{text:"",done:false},{text:"",done:false},{text:"",done:false}];
+  if(!r.tomorrow) r.tomorrow = ["","",""];
+  return r;
+}
+function itemScore(item, rec){
+  const v = rec.values[item.id];
+  if(item.type === "check") return v ? item.points : 0;
+  if(item.type === "tasks"){ const done = rec.tasks.filter(t=>t.done).length; return Math.round(item.points * Math.min(done,3)/3 * 10)/10; }
+  const num = Number(v) || 0;
+  if(!item.target) return 0;
+  return Math.round(item.points * Math.min(num/item.target,1) * 10)/10;
+}
+function dayScore(date){
+  const rec = state.records[date]; if(!rec) return 0;
+  return Math.round(state.items.reduce((s,it)=>s+itemScore(it,rec),0)*10)/10;
+}
+function maxScore(){ return state.items.reduce((s,it)=>s+(Number(it.points)||0),0); }
+function fmt(n){ return Number.isInteger(n) ? String(n) : n.toFixed(1); }
+function touch(date){ record(date).updatedAt = Date.now(); save(); syncUpsert(date); }
+
+/* ---------- 렌더링 ---------- */
+const $ = id => document.getElementById(id);
+function render(){
+  const d = new Date(viewDate+"T00:00:00");
+  const days = ["일","월","화","수","목","금","토"];
+  $("todayLabel").textContent = d.getFullYear()+"년 "+(d.getMonth()+1)+"월 "+d.getDate()+"일 "+days[d.getDay()]+"요일" + (viewDate===todayStr() ? " · 오늘" : "");
+  $("datePicker").value = viewDate;
+
+  const rec = record(viewDate);
+  const score = dayScore(viewDate), max = maxScore();
+  $("scoreNow").textContent = fmt(score);
+  $("scoreMax").textContent = fmt(max);
+  $("scoreBar").style.width = (max ? Math.min(score/max*100,100) : 0) + "%";
+
+  // 연속 일수 (오늘 기록이 없으면 어제부터)
+  let streak = 0, cur = dayScore(todayStr()) > 0 ? todayStr() : shiftDate(todayStr(),-1);
+  while(dayScore(cur) > 0){ streak++; cur = shiftDate(cur,-1); }
+  $("streak").textContent = streak + "일";
+
+  const last7 = Array.from({length:7},(_,i)=>shiftDate(todayStr(),i-6));
+  const scored = last7.filter(dt=>state.records[dt]);
+  $("avg7").textContent = scored.length ? fmt(Math.round(scored.reduce((s,dt)=>s+dayScore(dt),0)/scored.length*10)/10)+"점" : "-";
+  $("totalScore").textContent = fmt(Math.round(Object.keys(state.records).reduce((s,dt)=>s+dayScore(dt),0)*10)/10)+"점";
+
+  const left = state.items.filter(it=>itemScore(it,rec) < it.points).map(it=>it.name);
+  $("remaining").textContent = left.length ? "남은 것: " + left.join(" · ") : "오늘 목표를 모두 채웠어요 🎉";
+
+  renderItems(rec);
+  renderTomorrow(rec);
+  renderWeek(last7);
+}
+function renderItems(rec){
+  const wrap = $("items"); wrap.innerHTML = "";
+  state.items.forEach(item=>{
+    const card = document.createElement("section"); card.className = "card";
+    const got = itemScore(item, rec);
+    let targetText = "";
+    if(item.type==="slider") targetText = "목표 "+item.target+item.unit;
+    if(item.type==="minutes") targetText = "목표 "+item.target+item.unit;
+    if(item.type==="tasks") targetText = "할 일 3개를 적고 완료 체크";
+    card.innerHTML = '<div class="card-head"><span class="name"></span><span class="pts">'+fmt(got)+' <small>/ '+item.points+'점</small></span></div>'
+      + (targetText ? '<div class="target">'+targetText+'</div>' : "");
+    card.querySelector(".name").textContent = item.name;
+
+    if(item.type === "check"){
+      const btn = document.createElement("button");
+      btn.className = "check-btn" + (rec.values[item.id] ? " done" : "");
+      btn.textContent = rec.values[item.id] ? "했어요 ✓" : "오늘 했어요";
+      btn.onclick = ()=>{ rec.values[item.id] = !rec.values[item.id]; touch(viewDate); render(); };
+      card.appendChild(btn);
+    }
+    if(item.type === "slider"){
+      const val = Number(rec.values[item.id]) || 0;
+      const row = document.createElement("div"); row.className = "num-row";
+      row.innerHTML = '<input type="range" min="0" max="'+(item.max||12)+'" step="'+(item.step||0.5)+'" value="'+val+'"><b>'+val+item.unit+'</b>';
+      const slider = row.querySelector("input"), label = row.querySelector("b");
+      slider.oninput = ()=>{ label.textContent = slider.value + item.unit; };
+      slider.onchange = ()=>{ rec.values[item.id] = Number(slider.value); touch(viewDate); render(); };
+      card.appendChild(row);
+    }
+    if(item.type === "minutes"){
+      const val = Number(rec.values[item.id]) || 0;
+      const row = document.createElement("div"); row.className = "num-row";
+      row.innerHTML = '<input type="number" min="0" inputmode="numeric" value="'+val+'"><span>'+item.unit+'</span>';
+      const input = row.querySelector("input");
+      input.onchange = ()=>{ rec.values[item.id] = Math.max(0, Number(input.value)||0); touch(viewDate); render(); };
+      card.appendChild(row);
+      const quick = document.createElement("div"); quick.className = "quick";
+      [10,20,30,60].forEach(m=>{
+        const b = document.createElement("button"); b.textContent = "+"+m+"분";
+        b.onclick = ()=>{ rec.values[item.id] = (Number(rec.values[item.id])||0)+m; touch(viewDate); render(); };
+        quick.appendChild(b);
+      });
+      card.appendChild(quick);
+    }
+    if(item.type === "tasks"){
+      rec.tasks.forEach((task,i)=>{
+        const row = document.createElement("div"); row.className = "task-row";
+        row.innerHTML = '<input type="text" placeholder="할 일 '+(i+1)+'"><button class="done-btn'+(task.done?" done":"")+'">'+(task.done?"완료 ✓":"완료")+'</button>';
+        const input = row.querySelector("input"); input.value = task.text || "";
+        input.onchange = ()=>{ task.text = input.value; touch(viewDate); };
+        row.querySelector("button").onclick = ()=>{ task.done = !task.done; touch(viewDate); render(); };
+        card.appendChild(row);
+      });
+    }
+    wrap.appendChild(card);
+  });
+}
+function renderTomorrow(rec){
+  const card = $("tomorrowCard"); card.innerHTML = "";
+  rec.tomorrow.forEach((text,i)=>{
+    const row = document.createElement("div"); row.className = "task-row";
+    row.innerHTML = '<input type="text" placeholder="내일 할 일 '+(i+1)+'">';
+    const input = row.querySelector("input"); input.value = text || "";
+    input.onchange = ()=>{
+      rec.tomorrow[i] = input.value;
+      const next = record(shiftDate(viewDate,1));
+      if(!next.tasks[i].text) next.tasks[i].text = input.value;
+      touch(viewDate);
+    };
+    card.appendChild(row);
+  });
+}
+function renderWeek(last7){
+  const g = $("weekGraph"); g.innerHTML = "";
+  const days = ["일","월","화","수","목","금","토"];
+  const max = maxScore() || 100;
+  last7.forEach(dt=>{
+    const s = dayScore(dt);
+    const col = document.createElement("div"); col.className = "col";
+    col.innerHTML = '<div class="v">'+(state.records[dt]?fmt(s):"")+'</div>'
+      + '<div class="b'+(dt===todayStr()?" today":"")+'" style="height:'+Math.max(s/max*72,3)+'px"></div>'
+      + '<div class="d">'+days[new Date(dt+"T00:00:00").getDay()]+'</div>';
+    col.onclick = ()=>{ viewDate = dt; render(); };
+    g.appendChild(col);
+  });
+}
+
+/* ---------- 설정 ---------- */
+function renderSettings(){
+  const wrap = $("settingsList"); wrap.innerHTML = "";
+  state.items.forEach((item,idx)=>{
+    const row = document.createElement("div"); row.className = "set-row"; row.dataset.idx = idx;
+    row.innerHTML =
+      '<label>항목 이름</label><input class="f-name" type="text">'
+      + '<div class="set-grid">'
+      + '<div><label>점수</label><input class="f-points" type="number" min="0"></div>'
+      + '<div><label>목표 수치</label><input class="f-target" type="number" min="0" step="0.5"></div>'
+      + '<div><label>단위</label><input class="f-unit" type="text"></div>'
+      + '</div>'
+      + '<label>입력 방식</label><select class="f-type">'
+      + '<option value="check">체크 버튼</option><option value="slider">슬라이더 (시간 등)</option>'
+      + '<option value="minutes">분 단위 입력</option><option value="tasks">오늘 딱 3개</option></select>'
+      + '<button class="btn danger f-del">이 항목 삭제</button>';
+    row.querySelector(".f-name").value = item.name;
+    row.querySelector(".f-points").value = item.points;
+    row.querySelector(".f-target").value = item.target;
+    row.querySelector(".f-unit").value = item.unit || "";
+    row.querySelector(".f-type").value = item.type;
+    row.querySelector(".f-del").onclick = ()=>{ collectSettings(); state.items.splice(idx,1); save(); renderSettings(); render(); };
+    wrap.appendChild(row);
+  });
+}
+function collectSettings(){
+  document.querySelectorAll("#settingsList .set-row").forEach(row=>{
+    const item = state.items[Number(row.dataset.idx)]; if(!item) return;
+    item.name = row.querySelector(".f-name").value.trim() || item.name;
+    item.points = Math.max(0, Number(row.querySelector(".f-points").value)||0);
+    item.target = Math.max(0, Number(row.querySelector(".f-target").value)||0);
+    item.unit = row.querySelector(".f-unit").value.trim();
+    item.type = row.querySelector(".f-type").value;
+  });
+}
+$("addItem").onclick = ()=>{
+  collectSettings();
+  state.items.push({id:"item"+Date.now(), name:"새 항목", points:10, type:"check", target:1, unit:""});
+  save(); renderSettings();
+};
+$("saveSettings").onclick = ()=>{ collectSettings(); save(); render(); alert("설정을 저장했어요."); };
+
+/* ---------- 내보내기 / 가져오기 ---------- */
+$("exportBtn").onclick = ()=>{
+  const blob = new Blob([JSON.stringify(state,null,2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "scoreboard-" + todayStr() + ".json";
+  a.click(); URL.revokeObjectURL(a.href);
+};
+$("importBtn").onclick = ()=>$("importFile").click();
+$("importFile").onchange = (e)=>{
+  const file = e.target.files[0]; if(!file) return;
+  file.text().then(text=>{
+    const data = JSON.parse(text);
+    if(!data.items || !data.records) throw new Error("형식이 달라요");
+    state = data; save(); renderSettings(); render();
+    alert("기록을 가져왔어요.");
+  }).catch(()=>alert("가져오기에 실패했어요. 내보낸 JSON 파일인지 확인해 주세요."));
+  e.target.value = "";
+};
+
+/* ---------- 날짜 이동 / 탭 ---------- */
+$("prevDay").onclick = ()=>{ viewDate = shiftDate(viewDate,-1); render(); };
+$("nextDay").onclick = ()=>{ viewDate = shiftDate(viewDate,1); render(); };
+$("datePicker").onchange = (e)=>{ if(e.target.value){ viewDate = e.target.value; render(); } };
+$("tabToday").onclick = ()=>switchTab(true);
+$("tabSettings").onclick = ()=>switchTab(false);
+function switchTab(today){
+  $("view-today").classList.toggle("hidden", !today);
+  $("view-settings").classList.toggle("hidden", today);
+  $("tabToday").classList.toggle("active", today);
+  $("tabSettings").classList.toggle("active", !today);
+  if(!today) renderSettings();
+}
+
+/* ---------- Supabase 클라우드 동기화 ---------- */
+const cfg = window.SCOREBOARD_CONFIG || {};
+const cloudReady = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
+function setSyncUI(){
+  if(!cloudReady){
+    $("syncStatus").textContent = "로컬 모드로 동작 중이에요. config.js에 Supabase URL과 anon key를 넣으면 구글 로그인과 동기화가 켜져요.";
+    $("googleLogin").disabled = true; $("googleLogin").style.opacity = .45;
+    return;
+  }
+  $("syncStatus").textContent = currentUser
+    ? "로그인됨: " + (currentUser.email || "") + " · 기록이 클라우드에 동기화돼요."
+    : "로그인하면 기록이 클라우드에 저장돼 기기 간에 공유돼요.";
+  $("googleLogin").classList.toggle("hidden", !!currentUser);
+  $("logout").classList.toggle("hidden", !currentUser);
+}
+async function initCloud(){
+  setSyncUI();
+  if(!cloudReady) return;
+  await new Promise((resolve,reject)=>{
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+    s.onload = resolve; s.onerror = reject;
+    document.head.appendChild(s);
+  }).catch(()=>{ $("syncStatus").textContent = "동기화 라이브러리를 불러오지 못했어요. 로컬 모드로 동작해요."; });
+  if(!window.supabase) return;
+  supabase = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+  const {data} = await supabase.auth.getSession();
+  currentUser = data.session ? data.session.user : null;
+  supabase.auth.onAuthStateChange((_e, session)=>{
+    currentUser = session ? session.user : null;
+    setSyncUI();
+    if(currentUser) syncPull();
+  });
+  setSyncUI();
+  if(currentUser) syncPull();
+}
+$("googleLogin").onclick = async ()=>{
+  if(!supabase) return;
+  await supabase.auth.signInWithOAuth({provider:"google", options:{redirectTo: location.href}});
+};
+$("logout").onclick = async ()=>{ if(supabase) await supabase.auth.signOut(); };
+async function syncUpsert(date){
+  if(!supabase || !currentUser) return;
+  try{
+    await supabase.from("records").upsert(
+      {user_id: currentUser.id, date: date, data: state.records[date], updated_at: new Date().toISOString()},
+      {onConflict: "user_id,date"}
+    );
+  }catch(e){ /* 오프라인이면 다음 변경 때 다시 시도 */ }
+}
+async function syncPull(){
+  if(!supabase || !currentUser) return;
+  try{
+    const {data, error} = await supabase.from("records").select("date,data").eq("user_id", currentUser.id);
+    if(error || !data) return;
+    let changed = false;
+    data.forEach(row=>{
+      const local = state.records[row.date];
+      if(!local || (row.data.updatedAt||0) > (local.updatedAt||0)){ state.records[row.date] = row.data; changed = true; }
+    });
+    // 로컬에만 있는 기록은 올려둔다
+    Object.keys(state.records).forEach(dt=>{ if(!data.some(r=>r.date===dt)) syncUpsert(dt); });
+    if(changed){ save(); render(); }
+  }catch(e){}
+}
+
+/* ---------- 시작 ---------- */
+render();
+initCloud();
+if("serviceWorker" in navigator){
+  window.addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+</script>
+</body>
+</html>
