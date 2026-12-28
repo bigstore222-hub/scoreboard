@@ -375,7 +375,7 @@ const cfg = window.SCOREBOARD_CONFIG || {};
 const cloudReady = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
 function setSyncUI(){
   if(!cloudReady){
-    $("syncStatus").textContent = "로컬 모드로 동작 중이에요. config.js에 Supabase URL과 anon key를 넣으면 구글 로그인과 동기화가 켜져요.";
+    $("syncStatus").textContent = "로컬 모드로 동작 중이에요. 동기화 설정을 확인해주세요.";
     $("googleLogin").disabled = true; $("googleLogin").style.opacity = .45;
     return;
   }
